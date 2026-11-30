@@ -891,7 +891,6 @@ def plot_pairs(
     curr_max_insert_size,
     marker_size,
     jitter_bounds,
-    show_unmapped_mates,
     show_unmapped_mate_pairs,
 ):
     """Plots all PairedEnd reads for the region
@@ -908,7 +907,6 @@ def plot_pairs(
         for step in steps
         if (
                 "MATE_IS_UNMAPPED" not in step.info
-                or show_unmapped_mates
                 or show_unmapped_mate_pairs
         )
     ]
@@ -2343,11 +2341,11 @@ def add_plot(parent_parser):
     parser.add_argument(
         "-i",
         "--mode",
-        choices=["a", "b", "t", "n"],
-        default="n",
+        choices=["a", "b", "t"],
+        default=None,
         required=False,
-        help="Mode of presentation: a: plot both bars and pairs with unmapped mates, b: plot only bars, t: plot only"
-             "pairs with unmapped mates",
+        help="Mode of presentation: a: plot both bars and pairs with unmapped mates, b: plot only bars, "
+             "t: plot only pairs with unmapped mates"
 
     )
     
@@ -3056,24 +3054,20 @@ def plot_samples(
     """Plots all samples
     """
 
+    max_insert_size = 0
     show_unmapped_mates_caps = show_unmapped_mates.upper()
     plot_unmapped_mates = bool(re.search(r".*INS.*", show_unmapped_mates_caps))
 
-    max_insert_size = 0
-    if show_unmapped_mates:
+    is_insertion = (
+            show_unmapped_mates is not None
+            and plot_unmapped_mates
+    )
+
+    if mode is not None:
+        show_unmapped_mate_bars = mode in ("a", "b")
+        show_unmapped_mate_pairs = mode in ("a", "t")
+    elif is_insertion:
         show_unmapped_mate_bars = True
-        show_unmapped_mate_pairs = True
-    elif mode == "n":
-        show_unmapped_mate_bars = False
-        show_unmapped_mate_pairs = False
-    elif mode == "a":
-        show_unmapped_mate_bars = True
-        show_unmapped_mate_pairs = True
-    elif mode == "b":
-        show_unmapped_mate_bars = True
-        show_unmapped_mate_pairs = False
-    elif mode == "t":
-        show_unmapped_mate_bars = False
         show_unmapped_mate_pairs = True
     else:
         show_unmapped_mate_bars = False
@@ -3168,7 +3162,6 @@ def plot_samples(
                     curr_max_insert_size,
                     marker_size,
                     jitter_bounds,
-                    show_unmapped_mates,
                     show_unmapped_mate_pairs,
                 )
 
