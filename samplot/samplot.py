@@ -3352,7 +3352,7 @@ class InsertionHandler(HandlerBase):
         return [line, triangle]
 
 # {{{def plot_legend(fig, legend_fontsize):
-def plot_legend(fig, legend_fontsize, marker_size):
+def plot_legend(fig, legend_fontsize, marker_size, mode):
     """Plots the figure legend
     """
     marker_colors = []
@@ -3418,7 +3418,7 @@ def plot_legend(fig, legend_fontsize, marker_size):
         insertion_handle = InsertionHandle()
         legend_elements.append(insertion_handle)
 
-    if READ_TYPES_USED["Missing mate paired-end read"]:
+    if READ_TYPES_USED["Missing mate paired-end read"] or mode == "b":
         marker_labels.append("Missing mate paired-end read")
 
         legend_elements.append(
@@ -4008,7 +4008,7 @@ def plot(parser, options, extra_args=None):
         options.mode
     )
     # plot legend
-    plot_legend(fig, options.legend_fontsize, marker_size)
+    plot_legend(fig, options.legend_fontsize, marker_size, options.mode)
 
     # Plot annotation files
     if options.annotation_files:
