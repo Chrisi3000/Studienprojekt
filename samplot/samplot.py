@@ -2342,7 +2342,7 @@ def add_plot(parent_parser):
         "-i",
         "--mode",
         choices=["a", "b", "t"],
-        default=None,
+        default="t",
         required=False,
         help="Mode of presentation: a: plot both bars and pairs with unmapped mates, b: plot only bars, "
              "t: plot only pairs with unmapped mates"
@@ -3047,7 +3047,6 @@ def plot_samples(
     marker_size,
     coverage_only,
     jitter_bounds,
-    show_unmapped_mates,
     mode,
 ):
 
@@ -3055,23 +3054,13 @@ def plot_samples(
     """
 
     max_insert_size = 0
-    show_unmapped_mates_caps = show_unmapped_mates.upper()
-    plot_unmapped_mates = bool(re.search(r".*INS.*", show_unmapped_mates_caps))
-
-    is_insertion = (
-            show_unmapped_mates is not None
-            and plot_unmapped_mates
-    )
 
     if mode is not None:
         show_unmapped_mate_bars = mode in ("a", "b")
         show_unmapped_mate_pairs = mode in ("a", "t")
-    elif is_insertion:
-        show_unmapped_mate_bars = True
-        show_unmapped_mate_pairs = True
     else:
         show_unmapped_mate_bars = False
-        show_unmapped_mate_pairs = False
+        show_unmapped_mate_pairs = True
 
     # If jitter > 0.08 is use we need to shift the ylim a bit to not hide any entires.
     ylim_margin = max(1.02 + jitter_bounds, 1.10)
@@ -4016,7 +4005,6 @@ def plot(parser, options, extra_args=None):
         marker_size,
         options.coverage_only,
         options.jitter,
-        options.sv_type,
         options.mode
     )
     # plot legend
