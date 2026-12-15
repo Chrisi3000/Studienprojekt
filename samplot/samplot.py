@@ -1736,7 +1736,7 @@ def get_long_read_plan(read_name, long_reads, ranges):
 
 ##Variant methods
 # {{{def plot_variant(sv, sv_type, ax, ranges):
-def plot_variant(sv, sv_type, ax, ranges):
+def plot_variant(sv, sv_type, ax, ranges, pre_sampling , insertion_pos=list()):
     """Plots the variant bar at the top of the image
 
     """
@@ -1746,7 +1746,16 @@ def plot_variant(sv, sv_type, ax, ranges):
         map_genome_point_to_range_points(ranges, sv[-1].chrm, sv[-1].end),
     ]
 
-    ax.plot(r, [0, 0], "-", color="black", lw=8, solid_capstyle="butt", alpha=0.5)
+    if not pre_sampling and insertion_pos == []:
+        ax.plot(r, [0, 0], "-", color="black", lw=8, solid_capstyle="butt", alpha=0.5)
+
+    if  not pre_sampling and insertion_pos != []:
+        for i in insertion_pos:
+            r = [
+                map_genome_point_to_range_points(ranges, sv[0].chrm, i),
+                map_genome_point_to_range_points(ranges, sv[-1].chrm, i),
+            ]
+            ax.plot([i, i], [0, 0], marker=7, color="black", lw=8, alpha=0.5)
 
     ax.set_xlim([0, 1])
     ax.spines["top"].set_visible(False)
@@ -1781,6 +1790,7 @@ def plot_variant(sv, sv_type, ax, ranges):
 
 
 # }}}
+
 
 # {{{def plot_confidence_interval(chrm, breakpoint,ci, ax, ranges):
 def plot_confidence_interval(chrm, breakpoint, ci, ax, ranges):
@@ -1818,7 +1828,7 @@ def create_variant_plot(grid, ax_i, sv, sv_type, ranges, start_ci, end_ci):
     confidence intervals 
     """
     ax = plt.subplot(grid[ax_i])
-    plot_variant(sv, sv_type, ax, ranges)
+    plot_variant(sv, sv_type, ax, ranges, True)
     ax_i += 1
     # plot confidence intervals if provided
     if start_ci and start_ci != None:
@@ -1838,7 +1848,7 @@ def create_variant_plot(grid, ax_i, sv, sv_type, ranges, start_ci, end_ci):
             horizontalalignment="center",
         )
 
-    return ax_i
+    return ax, ax_i
 
 
 # }}}
@@ -2022,6 +2032,7 @@ def plot_long_reads(long_reads, ax, ranges, curr_min_insert_size, curr_max_inser
     ax2 = ax.twinx()
 
     insertion_clusters = {}  # remembers all insertions drawn so far
+    set_insertion_pos = list()
 
     for read_name in long_reads:
         long_read_plan = get_long_read_plan(read_name, long_reads, ranges)
@@ -2091,8 +2102,11 @@ def plot_long_reads(long_reads, ax, ranges, curr_min_insert_size, curr_max_inser
                                      markersize=size + 3, lw=size)
                     insertion_clusters[key] = {
                         "reads": {read_name},
-                        "line": line, "x": x, "y_upper": y_upper
+                        "line": line, "x": x, "y_upper": y_upper,
+                        "length": insertion_length
                     }
+                    set_insertion_pos.append(x)
+
                 else:
                     # same insertion: count read, adjust line width and color
                     cluster["reads"].add(read_name)
@@ -2151,7 +2165,7 @@ def plot_long_reads(long_reads, ax, ranges, curr_min_insert_size, curr_max_inser
                        labelright=False)
         ax2.spines["right"].set_visible(False)
 
-    return [curr_min_insert_size, curr_max_insert_size]
+    return [curr_min_insert_size, curr_max_insert_size, set_insertion_pos]
 # }}}
 
 ##Setup
@@ -3139,7 +3153,7 @@ def plot_samples(
                     jitter_bounds
                 )
             elif len(curr_long_reads) > 0:
-                curr_min_insert_size, curr_max_insert_size = plot_long_reads(
+                curr_min_insert_size, curr_max_insert_size, set_insertion_pos = plot_long_reads(
                     curr_long_reads,
                     curr_ax,
                     ranges,
@@ -3294,10 +3308,10 @@ def plot_samples(
                 labelright=False,
                 length=0
             )
-            insert_ax.set_ylabel("Insertion Length", fontsize=8, labelpad=10)
+            insert_ax.set_ylabel("Insertion Length", fontsize=8, labelpad=12)
 
         ax_i += 1
-    return ax_i
+    return ax_i, set_insertion_pos
 # }}}
 
 class TwoColorLine:
@@ -3980,7 +3994,7 @@ def plot(parser, options, extra_args=None):
 
     # plot variant on top
     if options.sv_type:
-        current_axis_idx = create_variant_plot(
+        prev_ax_idx, current_axis_idx = create_variant_plot(
             grid,
             current_axis_idx,
             sv,
@@ -3993,7 +4007,7 @@ def plot(parser, options, extra_args=None):
         max_coverage = options.max_coverage
 
     # Plot each sample
-    current_axis_idx = plot_samples(
+    current_axis_idx, set_insertion_pos = plot_samples(
         ranges,
         read_data,
         grid,
@@ -4017,6 +4031,9 @@ def plot(parser, options, extra_args=None):
     )
     # plot legend
     plot_legend(fig, options.legend_fontsize, marker_size, options.mode)
+
+    print(set_insertion_pos)
+    plot_variant(sv, options.sv_type, prev_ax_idx, ranges, False, set_insertion_pos)
 
     # Plot annotation files
     if options.annotation_files:
