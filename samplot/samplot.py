@@ -2097,6 +2097,10 @@ def plot_long_reads(long_reads, ax, ranges, curr_min_insert_size, curr_max_inser
                     # same insertion: count read, adjust line width and color
                     cluster["reads"].add(read_name)
                     n_reads = len(cluster["reads"])
+                    if insertion_length > cluster["length"]:
+                        cluster["length"] = insertion_length
+                        cluster["y_upper"] = y_upper
+                        cluster["line"].set_ydata([insertion_length, y_upper])
                     size = support_to_linewidth(support_to_linewidth(n_reads))
                     cluster["line"].set_linewidth(size)
                     cluster["line"].set_markersize(size + 3)
